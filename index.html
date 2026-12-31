@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="scene">
@@ -45,6 +45,11 @@
       <label class="when">Done on <input type="date" id="when"></label>
     </div>
     <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="card" aria-labelledby="earnH">
+    <div class="card-head"><h2 id="earnH">My earnings</h2></div>
+    <div id="earnings"></div>
   </section>
 
   <section class="card" aria-labelledby="goalsH">
@@ -113,6 +118,6 @@
     <div class="actions"><button class="primary">Done</button></div>
   </form>
 </dialog>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

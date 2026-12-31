@@ -64,6 +64,13 @@ input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;pad
 .quiet{background:#edf0f4}.quiet:hover{background:#dfe4ea}
 .danger{color:#a61b1b}
 
+.total{font-size:3rem;line-height:1;font-weight:900;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums}
+.total-note{color:var(--soft);font-weight:600;margin:6px 0 14px}
+.earned{width:100%;border-collapse:collapse}
+.earned th,.earned td{padding:9px 0;border-top:2px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.earned th{text-align:left;font-weight:600;overflow-wrap:anywhere}
+.earned td{padding-left:14px;color:var(--soft);white-space:nowrap}
+.earned td:last-child{color:var(--ink);font-weight:800}
 .goal{padding:16px 0;border-top:2px solid var(--line)}
 .goal:first-child{border:0;padding-top:0}
 .goal-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -108,8 +115,8 @@ dialog .icons label{display:block;position:relative}
 @keyframes confetti{to{transform:translate(var(--dx),110vh) rotate(900deg)}}
 
 @media(min-width:860px){
-  main{grid-template-columns:3fr 2fr}
-  main>:first-child{grid-row:span 2}
+  main{grid-template-columns:3fr 2fr;grid-template-rows:auto auto 1fr}
+  main>:first-child{grid-row:span 3}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before{animation:none!important;transition:none!important}

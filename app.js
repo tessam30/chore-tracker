@@ -17,6 +17,10 @@ const MONTHS = [
   { name:'December', sky1:'#0b2a3c', sky2:'#2f7a78', far:'#1f5c55', mid:'#17493f', ground:'#0f3a30', orb:'#f4f7e8', accent:'#b3202c', item:'🎄', one:'tree',       many:'trees',       air:'snow' },
 ];
 
+// ---------- What each chore earns, in dollars. ----------
+// Changing this affects chores logged from then on; earlier ones keep what they earned.
+const PAY = 1;
+
 // ---------- The standard chore list. Keep each id once it has been used. ----------
 const CHORES = [
   ['trash','🗑️','Take out the garbage'], ['dishwasher','🍽️','Empty the dishwasher'],
@@ -43,7 +47,8 @@ function clean(d) {
   return {
     owner: text(d?.owner, 24),
     log: list(d?.log).filter(e => isDate(e.date)).map(e => ({
-      id: String(e.id), chore: String(e.chore), name: text(e.name, 40), icon: text(e.icon, 8), date: e.date })),
+      id: String(e.id), chore: String(e.chore), name: text(e.name, 40), icon: text(e.icon, 8), date: e.date,
+      worth: Number.isFinite(e.worth) && e.worth >= 0 ? e.worth : 1 })),  // logged before earnings existed: $1
     custom: list(d?.custom).map(c => ({ id: String(c.id), name: text(c.name, 40), icon: text(c.icon, 8) })),
     goals: list(d?.goals).filter(g => isDate(g.start)).map(g => ({
       id: String(g.id), name: text(g.name, 60), counts: String(g.counts), target: count(g.target) || 1,
@@ -76,6 +81,8 @@ const shift = (s, days) => { const d = parse(s); d.setDate(d.getDate() + days); 
 
 let view = today().slice(0, 7);   // the month on screen, "YYYY-MM"
 let lastDay = today();
+const money = n => n.toLocaleString('en-US', { style:'currency', currency:'USD', minimumFractionDigits: n % 1 ? 2 : 0 });
+const sum = list => list.reduce((t, e) => t + e.worth, 0);
 const inView = () => data.log.filter(e => e.date.startsWith(view));
 
 // ---------- Drawing ----------
@@ -160,6 +167,28 @@ function drawTiles() {
   })());
 }
 
+function drawEarnings() {
+  const box = $('earnings');
+  if (!data.log.length) {
+    box.replaceChildren(el('p', 'total', money(0)), el('p', 'total-note', `Each chore is worth ${money(PAY)}.`));
+    return;
+  }
+  const month = MONTHS[Number(view.slice(5)) - 1].name, by = new Map();
+  for (const e of data.log) {
+    const r = by.get(e.chore) ?? { count: 0, worth: 0 };
+    by.set(e.chore, { name: e.name, icon: e.icon, count: r.count + 1, worth: r.worth + e.worth });
+  }
+  const table = el('table', 'earned');
+  for (const r of [...by.values()].sort((a, b) => b.worth - a.worth || b.count - a.count)) {
+    const tr = el('tr'), th = el('th', '', `${r.icon}\u2002${r.name}`);
+    th.scope = 'row';
+    tr.append(th, el('td', '', `${r.count} done`), el('td', '', money(r.worth)));
+    table.append(tr);
+  }
+  box.replaceChildren(el('p', 'total', money(sum(data.log))),
+    el('p', 'total-note', `in all, with ${money(sum(inView()))} from ${month} ${view.slice(0, 4)}`), table);
+}
+
 const progress = g => g.counts === 'manual' ? g.manual
   : data.log.filter(e => e.date >= g.start && (!g.due || e.date <= g.due) && (g.counts === 'any' || e.chore === g.counts)).length;
 const choreName = id => [...CHORES, ...data.custom].find(c => c.id === id)?.name
@@ -215,7 +244,7 @@ function drawHistory() {
   $('history').replaceChildren(...(out.length ? out : [el('p', 'empty', 'Chores show up here after you log them.')]));
 }
 
-function draw(isNew) { drawScene(isNew); drawTiles(); drawGoals(); drawHistory(); }
+function draw(isNew) { drawScene(isNew); drawTiles(); drawEarnings(); drawGoals(); drawHistory(); }
 
 // ---------- Actions ----------
 let toastTimer;
@@ -245,13 +274,13 @@ function celebrate(before) {
 function logChore(c) {
   const date = isDate($('when').value) ? $('when').value : today();
   if (date > today()) { toast("That day hasn't happened yet. Pick today or earlier."); return; }
-  const before = wonIds(), e = { id: newId(), chore: c.id, name: c.name, icon: c.icon, date };
+  const before = wonIds(), e = { id: newId(), chore: c.id, name: c.name, icon: c.icon, date, worth: PAY };
   data.log.push(e);
   if (!save()) { data.log.pop(); return; }
   view = date.slice(0, 7);
   draw(true);
   const g = celebrate(before);
-  toast(g ? `Goal reached: ${g.name}!` : `${c.icon} ${c.name}: logged!`, () => {
+  toast(g ? `Goal reached: ${g.name}!` : `${c.icon} ${c.name}: +${money(PAY)}!`, () => {
     data.log = data.log.filter(x => x.id !== e.id); save(); draw();
   });
 }

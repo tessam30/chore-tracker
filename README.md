@@ -4,10 +4,11 @@ A small website for logging household chores and tracking goals. Plain HTML, CSS
 
 - Tap a chore to log it. Each one adds something to that month's scene.
 - Every month has its own colors.
+- Each chore earns $1, with a running total and a breakdown by chore.
 - Goals can count any chore, one chore, or something you count yourself.
 
 **Where data lives:** only in the browser it was entered in (`localStorage`). Nothing is sent to GitHub. Use Settings > Save a backup to keep a copy or move to another device.
 
-**Changing it:** the monthly colors (`MONTHS`) and the chore list (`CHORES`) are at the top of `app.js`.
+**Changing it:** the monthly colors (`MONTHS`), the chore list (`CHORES`) and what a chore earns (`PAY`) are at the top of `app.js`.
 
 **Run locally:** `python3 -m http.server 8000`, then open http://localhost:8000.
