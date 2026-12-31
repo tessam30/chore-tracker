@@ -75,6 +75,9 @@ input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;pad
 .earned th{text-align:left;font-weight:600;overflow-wrap:anywhere}
 .earned td{padding-left:14px;color:var(--soft);white-space:nowrap}
 .earned td:last-child{color:var(--ink);font-weight:800}
+#balance{margin-top:0}
+.wish-add{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.goal a{color:var(--accent);font-weight:700;display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
 .goal{padding:16px 0;border-top:2px solid var(--line)}
 .goal:first-child{border:0;padding-top:0}
 .goal-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -102,7 +105,7 @@ dialog label{display:grid;gap:6px;font-weight:700}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .hint{color:var(--soft);line-height:1.45;font-size:.95rem}
 .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
-#deleteGoal{margin-right:auto}
+#deleteGoal,#deleteWish{margin-right:auto}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:700;margin-bottom:6px;padding:0}
 .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
 dialog .icons label{display:block;position:relative}
@@ -119,8 +122,8 @@ dialog .icons label{display:block;position:relative}
 @keyframes confetti{to{transform:translate(var(--dx),110vh) rotate(900deg)}}
 
 @media(min-width:860px){
-  main{grid-template-columns:3fr 2fr;grid-template-rows:auto auto 1fr}
-  main>:first-child{grid-row:span 3}
+  main{grid-template-columns:3fr 2fr;grid-template-rows:auto auto auto 1fr}
+  main>:first-child{grid-row:span 4}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before{animation:none!important;transition:none!important}

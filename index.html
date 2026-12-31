@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="scene">
@@ -54,6 +54,16 @@
     <div id="earnings"></div>
   </section>
 
+  <section class="card" aria-labelledby="saveH">
+    <div class="card-head"><h2 id="saveH">Saving up</h2></div>
+    <p class="total-note" id="balance"></p>
+    <div id="wishes"></div>
+    <div class="wish-add">
+      <button class="primary" id="addBuy">Add something to buy</button>
+      <button class="primary" id="addSave">Add an amount to save</button>
+    </div>
+  </section>
+
   <section class="card" aria-labelledby="goalsH">
     <div class="card-head">
       <h2 id="goalsH">My goals</h2>
@@ -92,6 +102,24 @@
   </form>
 </dialog>
 
+<dialog id="wishDlg" aria-labelledby="wishTitle">
+  <form method="dialog" id="wishForm">
+    <h2 id="wishTitle"></h2>
+    <label id="linkRow">Link to it (optional)
+      <input name="link" inputmode="url" maxlength="2000" placeholder="Paste the link from the store" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label><span id="wishNameLabel"></span>
+      <input name="name" maxlength="60" autocomplete="off"></label>
+    <label><span id="wishPriceLabel"></span>
+      <input name="price" type="number" inputmode="decimal" min="0.01" max="99999" step="0.01" required placeholder="45.00"></label>
+    <p class="hint" id="wishHint">Copy the price from the store's page. This site can't look it up from the link.</p>
+    <div class="actions">
+      <button type="button" class="quiet danger" id="deleteWish">Delete</button>
+      <button type="button" class="quiet" data-close>Cancel</button>
+      <button class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="choreDlg" aria-labelledby="choreTitle">
   <form method="dialog" id="choreForm">
     <h2 id="choreTitle">Add a chore to the list</h2>
@@ -120,6 +148,6 @@
     <div class="actions"><button class="primary">Done</button></div>
   </form>
 </dialog>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

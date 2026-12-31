@@ -40,6 +40,14 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
 const text = (s, max) => String(s ?? '').trim().slice(0, max);
 
+const cents = n => Math.round(n * 100) / 100;
+// Finds a web address in pasted text; '' if there isn't one. Only http(s), so a link can never run code.
+function webLink(s) {
+  s = text(s, 2000);
+  const found = s.match(/https?:\/\/\S+/i)?.[0] ?? (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s) ? 'https://' + s : '');
+  try { return found ? new URL(found).href : ''; } catch { return ''; }
+}
+
 // Used for both saved data and backup files, so a bad record can't break the page.
 function clean(d) {
   const list = x => Array.isArray(x) ? x.filter(r => r && r.id) : [];
@@ -53,6 +61,9 @@ function clean(d) {
     goals: list(d?.goals).filter(g => isDate(g.start)).map(g => ({
       id: String(g.id), name: text(g.name, 60), counts: String(g.counts), target: count(g.target) || 1,
       due: isDate(g.due) ? g.due : '', start: g.start, manual: count(g.manual) })),
+    wishes: list(d?.wishes).filter(w => w.price > 0).map(w => ({
+      id: String(w.id), kind: w.kind === 'save' ? 'save' : 'buy', name: text(w.name, 60) || 'Savings',
+      link: webLink(w.link), price: cents(Number(w.price)), bought: isDate(w.bought) ? w.bought : '' })),
   };
 }
 function load() {
@@ -228,6 +239,52 @@ $('report').onclick = async () => {
   catch { toast("This browser can't share the report. Try Safari or Chrome."); }
 };
 
+// Money to spend = everything earned, less what was bought.
+const balance = () => cents(sum(data.log) - data.wishes.reduce((t, w) => t + (w.bought ? w.price : 0), 0));
+function drawWishes() {
+  const have = balance();
+  $('balance').textContent = have < 0 ? `You've spent ${money(-have)} more than you've earned.` : `You have ${money(have)} from chores to use.`;
+  const order = [...data.wishes.filter(w => !w.bought), ...data.wishes.filter(w => w.bought)];
+  $('wishes').replaceChildren(...(order.length ? order.map(w => {
+    const need = cents(w.price - have), got = need <= 0;
+    const row = el('div', 'goal'), top = el('div', 'goal-top'), foot = el('div', 'goal-foot');
+    top.append(el('strong', '', w.name), el('span', 'num', w.bought ? money(w.price) : `${money(Math.min(Math.max(have, 0), w.price))} of ${money(w.price)}`));
+    row.append(top);
+    if (!w.bought) {
+      const bar = el('div', 'bar'), fill = el('div');
+      fill.style.width = Math.min(100, Math.max(0, have / w.price * 100)) + '%';
+      bar.setAttribute('role', 'progressbar');
+      bar.setAttribute('aria-label', w.name);
+      bar.setAttribute('aria-valuemax', w.price);
+      bar.setAttribute('aria-valuenow', Math.min(Math.max(have, 0), w.price));
+      bar.append(fill);
+      row.append(bar);
+    }
+    const chores = Math.ceil(need / PAY);
+    foot.append(w.bought ? el('p', '', `Bought ${pretty(w.bought)}`)
+      : got ? el('p', 'won', w.kind === 'buy' ? 'You have enough! 🎉' : 'You saved it! 🎉')
+      : el('p', '', `${money(need)} more to go. That's ${chores} ${chores === 1 ? 'chore' : 'chores'}.`));
+    if (w.link) {
+      const a = el('a', '', 'See it');
+      a.href = w.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', `See ${w.name} at the store`);
+      foot.append(a);
+    }
+    if (w.bought) foot.append(button('Not bought', 'quiet', () => setBought(w, ''), `Mark ${w.name} as not bought`));
+    else {
+      if (got && w.kind === 'buy') foot.append(button('I bought it', 'primary', () => setBought(w, today()), `I bought ${w.name}`));
+      foot.append(button('Edit', 'quiet', () => openWish(w.kind, w), `Edit ${w.name}`));
+    }
+    row.append(foot);
+    return row;
+  }) : [el('p', 'empty', 'Add something you want, like a hoodie, or an amount to save. The money you earn from chores counts toward it.')]));
+}
+function setBought(w, date) {
+  w.bought = date;
+  save(); draw();
+  toast(date ? `${w.name}: ${money(w.price)} taken from your money.` : `${w.name} is back on your list.`, date ? () => setBought(w, '') : null);
+}
+
 const progress = g => g.counts === 'manual' ? g.manual
   : data.log.filter(e => e.date >= g.start && (!g.due || e.date <= g.due) && (g.counts === 'any' || e.chore === g.counts)).length;
 const choreName = id => [...CHORES, ...data.custom].find(c => c.id === id)?.name
@@ -283,7 +340,7 @@ function drawHistory() {
   $('history').replaceChildren(...(out.length ? out : [el('p', 'empty', 'Chores show up here after you log them.')]));
 }
 
-function draw(isNew) { drawScene(isNew); drawTiles(); drawEarnings(); drawGoals(); drawHistory(); }
+function draw(isNew) { drawScene(isNew); drawTiles(); drawEarnings(); drawWishes(); drawGoals(); drawHistory(); }
 
 // ---------- Actions ----------
 let toastTimer;
@@ -296,9 +353,10 @@ function toast(msg, undo) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
 }
-const wonIds = () => new Set(data.goals.filter(g => progress(g) >= g.target).map(g => g.id));
+const reached = () => [...data.goals.filter(g => progress(g) >= g.target), ...data.wishes.filter(w => !w.bought && balance() >= w.price)];
+const wonIds = () => new Set(reached().map(g => g.id));
 function celebrate(before) {
-  const g = data.goals.find(g => progress(g) >= g.target && !before.has(g.id));
+  const g = reached().find(g => !before.has(g.id));
   if (!g) return false;
   const colors = ['#ff5d73', '#ffc93c', '#3ec1d3', '#7a5cff', '#4cc270'];
   for (let i = 0; i < 90; i++) {
@@ -373,6 +431,46 @@ $('goalForm').onsubmit = ev => {
 $('deleteGoal').onclick = () => { $('goalDlg').close(); remove('goals', editing, `Deleted "${editing.name}"`); };
 $('addGoal').onclick = () => openGoal();
 
+let wish = null, wishKind = 'buy';
+function openWish(kind, w) {
+  wish = w || null; wishKind = kind;
+  const f = $('wishForm'), buy = kind === 'buy';
+  $('wishTitle').textContent = buy ? 'Something to buy' : 'An amount to save';
+  $('linkRow').hidden = $('wishHint').hidden = !buy;
+  $('wishNameLabel').textContent = buy ? 'What is it?' : "What's it for? (optional)";
+  $('wishPriceLabel').textContent = buy ? 'How much does it cost? ($)' : 'How much do you want to save? ($)';
+  f.elements.name.required = buy;
+  f.elements.name.placeholder = buy ? 'Hoodie' : 'Savings';
+  f.elements.name.value = w?.name ?? '';
+  f.link.value = w?.link ?? '';
+  f.link.setCustomValidity('');
+  f.price.value = w?.price ?? '';
+  $('deleteWish').hidden = !w;
+  $('wishDlg').showModal();
+}
+$('wishForm').link.oninput = ev => {
+  const link = webLink(ev.target.value), name = $('wishForm').elements.name;
+  ev.target.setCustomValidity(ev.target.value.trim() && !link ? "That doesn't look like a web link. Copy it from the store's page, or leave this empty." : '');
+  if (!link || name.value) return;
+  // Many store links spell out the product, like /mens-rain-hoodie-123. Use that as a first guess.
+  const words = new URL(link).pathname.split('/').map(p => p.replace(/\.\w+$/, '').split(/[-_]+/).filter(x => /^[a-z]+$/i.test(x)))
+    .sort((a, b) => b.length - a.length)[0];
+  if (words.length > 1) name.value = text(words.join(' ').replace(/^./, c => c.toUpperCase()), 60);
+};
+$('wishForm').onsubmit = ev => {
+  const f = ev.target, name = text(f.elements.name.value, 60);
+  if (!name && wishKind === 'buy') { ev.preventDefault(); f.elements.name.value = ''; f.reportValidity(); return; }
+  const before = wonIds(), v = { name: name || 'Savings', link: wishKind === 'buy' ? webLink(f.link.value) : '', price: cents(Number(f.price.value)) };
+  if (wish) Object.assign(wish, v);
+  else data.wishes.unshift({ id: newId(), kind: wishKind, bought: '', ...v });
+  const saved = save(); draw();
+  const g = celebrate(before), need = cents(v.price - balance());
+  if (saved) toast(g ? `You have enough for ${g.name}!` : need > 0 ? `Saved. ${money(need)} more to go!` : 'Saved.');
+};
+$('deleteWish').onclick = () => { $('wishDlg').close(); remove('wishes', wish, `Deleted "${wish.name}"`); };
+$('addBuy').onclick = () => openWish('buy');
+$('addSave').onclick = () => openWish('save');
+
 function openChore() { $('choreForm').reset(); $('choreDlg').showModal(); }
 $('icons').append(...ICONS.map((ic, i) => {
   const l = el('label'), r = el('input');
@@ -420,7 +518,7 @@ $('file').onchange = async ev => {
       // Adds what's missing; never removes or replaces what's already here.
       const inc = clean(raw);
       let added = 0;
-      for (const k of ['log', 'custom', 'goals']) {
+      for (const k of ['log', 'custom', 'goals', 'wishes']) {
         const have = new Set(data[k].map(x => x.id));
         for (const x of inc[k]) if (!have.has(x.id)) { have.add(x.id); data[k].push(x); added++; }
       }
