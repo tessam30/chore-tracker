@@ -4,7 +4,8 @@ A small website for logging household chores and tracking goals. Plain HTML, CSS
 
 - Tap a chore to log it. Each one adds something to that month's scene.
 - Every month has its own colors.
-- Each chore earns $1, with a running total and a breakdown by chore.
+- Each chore earns $1, with a running total and a breakdown by chore. Weeks run Sunday to Saturday.
+- **Send report** opens the device's share menu with the week, month and all-time totals.
 - Goals can count any chore, one chore, or something you count yourself.
 
 **Where data lives:** only in the browser it was entered in (`localStorage`). Nothing is sent to GitHub. Use Settings > Save a backup to keep a copy or move to another device.

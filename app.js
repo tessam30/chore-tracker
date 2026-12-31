@@ -83,6 +83,12 @@ let view = today().slice(0, 7);   // the month on screen, "YYYY-MM"
 let lastDay = today();
 const money = n => n.toLocaleString('en-US', { style:'currency', currency:'USD', minimumFractionDigits: n % 1 ? 2 : 0 });
 const sum = list => list.reduce((t, e) => t + e.worth, 0);
+const between = (from, to) => data.log.filter(e => e.date >= from && e.date <= to);
+// Weeks run Sunday to Saturday. ago: 0 = this week, 1 = last week.
+function week(ago) {
+  const start = shift(today(), -new Date().getDay() - 7 * ago);
+  return between(start, shift(start, 6));
+}
 const inView = () => data.log.filter(e => e.date.startsWith(view));
 
 // ---------- Drawing ----------
@@ -167,27 +173,60 @@ function drawTiles() {
   })());
 }
 
+function byChore(list) {
+  const by = new Map();
+  for (const e of list) {
+    const r = by.get(e.chore) ?? { count: 0, worth: 0 };
+    by.set(e.chore, { name: e.name, icon: e.icon, count: r.count + 1, worth: r.worth + e.worth });
+  }
+  return [...by.values()].sort((a, b) => b.worth - a.worth || b.count - a.count);
+}
 function drawEarnings() {
   const box = $('earnings');
+  $('report').hidden = !data.log.length;
   if (!data.log.length) {
     box.replaceChildren(el('p', 'total', money(0)), el('p', 'total-note', `Each chore is worth ${money(PAY)}.`));
     return;
   }
-  const month = MONTHS[Number(view.slice(5)) - 1].name, by = new Map();
-  for (const e of data.log) {
-    const r = by.get(e.chore) ?? { count: 0, worth: 0 };
-    by.set(e.chore, { name: e.name, icon: e.icon, count: r.count + 1, worth: r.worth + e.worth });
+  const spans = el('dl', 'spans');
+  for (const [label, list] of [['This week', week(0)], ['Last week', week(1)], [MONTHS[Number(view.slice(5)) - 1].name, inView()]]) {
+    const d = el('div');
+    d.append(el('dt', '', label), el('dd', '', money(sum(list))));
+    spans.append(d);
   }
   const table = el('table', 'earned');
-  for (const r of [...by.values()].sort((a, b) => b.worth - a.worth || b.count - a.count)) {
+  for (const r of byChore(data.log)) {
     const tr = el('tr'), th = el('th', '', `${r.icon}\u2002${r.name}`);
     th.scope = 'row';
     tr.append(th, el('td', '', `${r.count} done`), el('td', '', money(r.worth)));
     table.append(tr);
   }
   box.replaceChildren(el('p', 'total', money(sum(data.log))),
-    el('p', 'total-note', `in all, with ${money(sum(inView()))} from ${month} ${view.slice(0, 4)}`), table);
+    el('p', 'total-note', 'in all'), spans, table);
 }
+
+// The message a parent gets. Always about today's week and month, whatever month is on screen.
+function reportText() {
+  const now = today(), line = (label, list) => `${label}: ${list.length} done, ${money(sum(list))}`;
+  const chores = byChore(week(0)).map(r => `- ${r.name}: ${r.count}`);
+  return [
+    `${data.owner ? data.owner + "'s chores" : 'My chores'}, ${pretty(now)}`,
+    line('This week', week(0)),
+    line('Last week', week(1)),
+    line(MONTHS[Number(now.slice(5, 7)) - 1].name, data.log.filter(e => e.date.startsWith(now.slice(0, 7)))),
+    line('All time', data.log),
+    ...(chores.length ? ['', 'Done this week:', ...chores] : []),
+  ].join('\n');
+}
+$('report').onclick = async () => {
+  const msg = reportText();
+  if (navigator.share) {
+    try { await navigator.share({ text: msg }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }   // closed the share menu
+  }
+  try { await navigator.clipboard.writeText(msg); toast('Report copied. Paste it into a text or email.'); }
+  catch { toast("This browser can't share the report. Try Safari or Chrome."); }
+};
 
 const progress = g => g.counts === 'manual' ? g.manual
   : data.log.filter(e => e.date >= g.start && (!g.due || e.date <= g.due) && (g.counts === 'any' || e.chore === g.counts)).length;
