@@ -31,6 +31,11 @@ const CHORES = [
   ['pet','🐾','Take care of a pet'],      ['plants','🪴','Water the plants'],
   ['cook','🍳','Help cook'],              ['yard','🌿','Help in the yard'],
 ].map(([id, icon, name]) => ({ id, icon, name }));
+// Jobs where she types in what she earned. Keep each id once it has been used.
+const JOBS = [
+  { id: 'babysitting', icon: '👶', name: 'Babysitting' },
+  { id: 'catsitting', icon: '🐱', name: 'Cat sitting' },
+];
 const ICONS = ['⭐','🚗','🐶','🐱','🧽','🪟','🛒','📚','📬','🧸','👶','🚲','🥪','🪣','🧦','❄️'];
 
 // ---------- Saved data ----------
@@ -93,7 +98,7 @@ const shift = (s, days) => { const d = parse(s); d.setDate(d.getDate() + days); 
 let view = today().slice(0, 7);   // the month on screen, "YYYY-MM"
 let lastDay = today();
 const money = n => n.toLocaleString('en-US', { style:'currency', currency:'USD', minimumFractionDigits: n % 1 ? 2 : 0 });
-const sum = list => list.reduce((t, e) => t + e.worth, 0);
+const sum = list => cents(list.reduce((t, e) => t + e.worth, 0));
 const between = (from, to) => data.log.filter(e => e.date >= from && e.date <= to);
 // Weeks run Sunday to Saturday. ago: 0 = this week, 1 = last week.
 function week(ago) {
@@ -168,8 +173,8 @@ function drawScene(isNew) {
 function drawTiles() {
   const counts = {};
   for (const e of inView()) counts[e.chore] = (counts[e.chore] || 0) + 1;
-  $('tiles').replaceChildren(...[...CHORES, ...data.custom].map(c => {
-    const b = button(null, 'tile', () => logChore(c));
+  const tile = (c, fn) => {
+    const b = button(null, 'tile', fn);
     b.append(el('span', 'pic', c.icon), el('span', '', c.name));
     if (counts[c.id]) {
       const n = el('span', 'n', counts[c.id]);
@@ -177,7 +182,9 @@ function drawTiles() {
       b.append(n);
     }
     return b;
-  }), (() => {
+  };
+  $('jobs').replaceChildren(...JOBS.map(j => tile(j, () => openJob(j))));
+  $('tiles').replaceChildren(...[...CHORES, ...data.custom].map(c => tile(c, () => logChore(c))), (() => {
     const b = button(null, 'tile add', openChore);
     b.append(el('span', 'pic', '+'), el('span', '', 'Something else'));
     return b;
@@ -188,7 +195,7 @@ function byChore(list) {
   const by = new Map();
   for (const e of list) {
     const r = by.get(e.chore) ?? { count: 0, worth: 0 };
-    by.set(e.chore, { name: e.name, icon: e.icon, count: r.count + 1, worth: r.worth + e.worth });
+    by.set(e.chore, { name: e.name, icon: e.icon, count: r.count + 1, worth: cents(r.worth + e.worth) });
   }
   return [...by.values()].sort((a, b) => b.worth - a.worth || b.count - a.count);
 }
@@ -219,7 +226,7 @@ function drawEarnings() {
 // The message a parent gets. Always about today's week and month, whatever month is on screen.
 function reportText() {
   const now = today(), line = (label, list) => `${label}: ${list.length} done, ${money(sum(list))}`;
-  const chores = byChore(week(0)).map(r => `- ${r.name}: ${r.count}`);
+  const chores = byChore(week(0)).map(r => `- ${r.name}: ${r.count}, ${money(r.worth)}`);
   return [
     `${data.owner ? data.owner + "'s chores" : 'My chores'}, ${pretty(now)}`,
     line('This week', week(0)),
@@ -243,7 +250,7 @@ $('report').onclick = async () => {
 const balance = () => cents(sum(data.log) - data.wishes.reduce((t, w) => t + (w.bought ? w.price : 0), 0));
 function drawWishes() {
   const have = balance();
-  $('balance').textContent = have < 0 ? `You've spent ${money(-have)} more than you've earned.` : `You have ${money(have)} from chores to use.`;
+  $('balance').textContent = have < 0 ? `You've spent ${money(-have)} more than you've earned.` : `You have ${money(have)} to use.`;
   const order = [...data.wishes.filter(w => !w.bought), ...data.wishes.filter(w => w.bought)];
   $('wishes').replaceChildren(...(order.length ? order.map(w => {
     const need = cents(w.price - have), got = need <= 0;
@@ -277,7 +284,7 @@ function drawWishes() {
     }
     row.append(foot);
     return row;
-  }) : [el('p', 'empty', 'Add something you want, like a hoodie, or an amount to save. The money you earn from chores counts toward it.')]));
+  }) : [el('p', 'empty', 'Add something you want, like a hoodie, or an amount to save. The money you earn counts toward it.')]));
 }
 function setBought(w, date) {
   w.bought = date;
@@ -287,7 +294,7 @@ function setBought(w, date) {
 
 const progress = g => g.counts === 'manual' ? g.manual
   : data.log.filter(e => e.date >= g.start && (!g.due || e.date <= g.due) && (g.counts === 'any' || e.chore === g.counts)).length;
-const choreName = id => [...CHORES, ...data.custom].find(c => c.id === id)?.name
+const choreName = id => [...CHORES, ...JOBS, ...data.custom].find(c => c.id === id)?.name
   ?? data.log.find(e => e.chore === id)?.name ?? 'a chore';
 
 function drawGoals() {
@@ -331,7 +338,7 @@ function drawHistory() {
     const ul = el('ul');
     for (const e of days[d].slice().reverse()) {
       const li = el('li');
-      li.append(el('span', 'pic', e.icon), el('span', '', e.name),
+      li.append(el('span', 'pic', e.icon), el('span', '', e.name), ...(JOBS.some(j => j.id === e.chore) ? [el('span', 'amt', money(e.worth))] : []),
         button('Remove', '', () => remove('log', e, `Removed "${e.name}"`), `Remove ${e.name}`));
       ul.append(li);
     }
@@ -368,16 +375,16 @@ function celebrate(before) {
   return g;
 }
 
-function logChore(c) {
-  const date = isDate($('when').value) ? $('when').value : today();
+const pickedDay = () => isDate($('when').value) ? $('when').value : today();
+function logChore(c, date = pickedDay(), worth = PAY) {
   if (date > today()) { toast("That day hasn't happened yet. Pick today or earlier."); return; }
-  const before = wonIds(), e = { id: newId(), chore: c.id, name: c.name, icon: c.icon, date, worth: PAY };
+  const before = wonIds(), e = { id: newId(), chore: c.id, name: c.name, icon: c.icon, date, worth };
   data.log.push(e);
   if (!save()) { data.log.pop(); return; }
   view = date.slice(0, 7);
   draw(true);
   const g = celebrate(before);
-  toast(g ? `Goal reached: ${g.name}!` : `${c.icon} ${c.name}: +${money(PAY)}!`, () => {
+  toast(g ? `Goal reached: ${g.name}!` : `${c.icon} ${c.name}: +${money(worth)}!`, () => {
     data.log = data.log.filter(x => x.id !== e.id); save(); draw();
   });
 }
@@ -404,7 +411,7 @@ function goalHint() {
 }
 function openGoal(g) {
   editing = g || null;
-  const f = $('goalForm'), opts = [['any', 'Any chore'], ['manual', "Something else (I'll keep count)"], ...[...CHORES, ...data.custom].map(c => [c.id, c.name])];
+  const f = $('goalForm'), opts = [['any', 'Any chore'], ['manual', "Something else (I'll keep count)"], ...[...CHORES, ...JOBS, ...data.custom].map(c => [c.id, c.name])];
   if (g && !opts.some(o => o[0] === g.counts)) opts.push([g.counts, choreName(g.counts)]);
   f.counts.replaceChildren(...opts.map(([v, n]) => new Option(n, v)));
   $('goalTitle').textContent = g ? 'Edit goal' : 'Set a goal';
@@ -430,6 +437,18 @@ $('goalForm').onsubmit = ev => {
 };
 $('deleteGoal').onclick = () => { $('goalDlg').close(); remove('goals', editing, `Deleted "${editing.name}"`); };
 $('addGoal').onclick = () => openGoal();
+
+let job = null;
+function openJob(j) {
+  job = j;
+  const f = $('jobForm');
+  $('jobTitle').textContent = `${j.icon} ${j.name}`;
+  f.amount.value = '';
+  f.date.max = today();
+  f.date.value = pickedDay();
+  $('jobDlg').showModal();
+}
+$('jobForm').onsubmit = ev => logChore(job, ev.target.date.value, cents(Number(ev.target.amount.value)));
 
 let wish = null, wishKind = 'buy';
 function openWish(kind, w) {

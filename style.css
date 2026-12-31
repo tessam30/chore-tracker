@@ -59,6 +59,8 @@ input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;pad
 .tile .pic{font-size:2.1rem;line-height:1.1}
 .tile .n{position:absolute;top:6px;right:6px;min-width:24px;height:24px;border-radius:12px;padding:0 6px;background:var(--accent);color:#fff;font-size:.8rem;line-height:24px}
 .tile.add{background:none;border:2px dashed #aab3c0;color:var(--soft)}
+.jobs-h{margin:22px 0 2px;font-size:1.1rem}
+#jobs{margin-top:12px}
 .primary{background:var(--accent);color:#fff}
 .primary:hover{filter:brightness(1.12)}
 .quiet{background:#edf0f4}.quiet:hover{background:#dfe4ea}
@@ -67,9 +69,9 @@ input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;pad
 .total{font-size:3rem;line-height:1;font-weight:900;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums}
 .total-note{color:var(--soft);font-weight:600;margin:6px 0 14px}
 .spans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
-.spans div{background:color-mix(in srgb,var(--accent) 9%,#fff);border-radius:14px;padding:10px;min-width:0}
+.spans div{background:color-mix(in srgb,var(--accent) 9%,#fff);border-radius:14px;padding:10px 8px;min-width:0}
 .spans dt{color:var(--soft);font-size:.85rem;font-weight:600}
-.spans dd{margin:2px 0 0;font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+.spans dd{margin:2px 0 0;font-size:1.1rem;overflow-wrap:anywhere;font-weight:800;font-variant-numeric:tabular-nums}
 .earned{width:100%;border-collapse:collapse}
 .earned th,.earned td{padding:9px 0;border-top:2px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 .earned th{text-align:left;font-weight:600;overflow-wrap:anywhere}
@@ -95,6 +97,7 @@ input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;pad
 #history li,#customList li{display:flex;align-items:center;gap:12px;min-height:46px;font-weight:600}
 #history li .pic{font-size:1.4rem}
 li>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+#history li .amt{color:var(--soft);font-variant-numeric:tabular-nums}
 li button{background:none;color:var(--soft);font-weight:600;padding:0 10px}
 li button:hover{color:#a61b1b}
 

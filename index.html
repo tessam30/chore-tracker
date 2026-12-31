@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="scene">
@@ -45,6 +45,9 @@
       <label class="when">Done on <input type="date" id="when"></label>
     </div>
     <div class="tiles" id="tiles"></div>
+    <h3 class="jobs-h">Sitting jobs</h3>
+    <p class="hint">Tap one and type how much you earned.</p>
+    <div class="tiles" id="jobs"></div>
   </section>
 
   <section class="card" aria-labelledby="earnH">
@@ -102,6 +105,19 @@
   </form>
 </dialog>
 
+<dialog id="jobDlg" aria-labelledby="jobTitle">
+  <form method="dialog" id="jobForm">
+    <h2 id="jobTitle"></h2>
+    <label>How much did you earn? ($)
+      <input name="amount" type="number" inputmode="decimal" min="0.01" max="9999" step="0.01" required placeholder="20.00"></label>
+    <label>Done on <input name="date" type="date" required></label>
+    <div class="actions">
+      <button type="button" class="quiet" data-close>Cancel</button>
+      <button class="primary">Add it</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="wishDlg" aria-labelledby="wishTitle">
   <form method="dialog" id="wishForm">
     <h2 id="wishTitle"></h2>
@@ -148,6 +164,6 @@
     <div class="actions"><button class="primary">Done</button></div>
   </form>
 </dialog>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
