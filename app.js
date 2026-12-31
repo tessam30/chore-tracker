@@ -36,7 +36,7 @@ const JOBS = [
   { id: 'babysitting', icon: '👶', name: 'Babysitting' },
   { id: 'catsitting', icon: '🐱', name: 'Cat sitting' },
 ];
-const ICONS = ['⭐','🚗','🐶','🐱','🧽','🪟','🛒','📚','📬','🧸','👶','🚲','🥪','🪣','🧦','❄️'];
+const ICONS = ['⭐','🎄','🎁','📦','🏠','🚗','🧽','🪟','🛒','📚','📬','🧸','🐶','🚲','🥪','🪣','🧦','🍂','❄️','💪'];
 
 // ---------- Saved data ----------
 const KEY = 'chore-tracker';
@@ -60,9 +60,10 @@ function clean(d) {
   return {
     owner: text(d?.owner, 24),
     log: list(d?.log).filter(e => isDate(e.date)).map(e => ({
-      id: String(e.id), chore: String(e.chore), name: text(e.name, 40), icon: text(e.icon, 8), date: e.date,
+      id: String(e.id), chore: String(e.chore), name: text(e.name, 40), icon: text(e.icon, 30), date: e.date,
       worth: Number.isFinite(e.worth) && e.worth >= 0 ? e.worth : 1 })),  // logged before earnings existed: $1
-    custom: list(d?.custom).map(c => ({ id: String(c.id), name: text(c.name, 40), icon: text(c.icon, 8) })),
+    custom: list(d?.custom).map(c => ({ id: String(c.id), name: text(c.name, 40), icon: text(c.icon, 30),
+      pay: Number.isFinite(c.pay) && c.pay >= 0 ? c.pay : PAY })),
     goals: list(d?.goals).filter(g => isDate(g.start)).map(g => ({
       id: String(g.id), name: text(g.name, 60), counts: String(g.counts), target: count(g.target) || 1,
       due: isDate(g.due) ? g.due : '', start: g.start, manual: count(g.manual) })),
@@ -176,6 +177,7 @@ function drawTiles() {
   const tile = (c, fn) => {
     const b = button(null, 'tile', fn);
     b.append(el('span', 'pic', c.icon), el('span', '', c.name));
+    if ((c.pay ?? PAY) !== PAY) b.append(el('span', 'pay', money(c.pay)));
     if (counts[c.id]) {
       const n = el('span', 'n', counts[c.id]);
       n.setAttribute('aria-label', `done ${counts[c.id]} times this month`);
@@ -185,8 +187,8 @@ function drawTiles() {
   };
   $('jobs').replaceChildren(...JOBS.map(j => tile(j, () => openJob(j))));
   $('tiles').replaceChildren(...[...CHORES, ...data.custom].map(c => tile(c, () => logChore(c))), (() => {
-    const b = button(null, 'tile add', openChore);
-    b.append(el('span', 'pic', '+'), el('span', '', 'Something else'));
+    const b = button(null, 'tile add', () => openChore());
+    b.append(el('span', 'pic', '+'), el('span', '', 'Add your own'));
     return b;
   })());
 }
@@ -338,7 +340,7 @@ function drawHistory() {
     const ul = el('ul');
     for (const e of days[d].slice().reverse()) {
       const li = el('li');
-      li.append(el('span', 'pic', e.icon), el('span', '', e.name), ...(JOBS.some(j => j.id === e.chore) ? [el('span', 'amt', money(e.worth))] : []),
+      li.append(el('span', 'pic', e.icon), el('span', '', e.name), ...(e.worth !== PAY || JOBS.some(j => j.id === e.chore) ? [el('span', 'amt', money(e.worth))] : []),
         button('Remove', '', () => remove('log', e, `Removed "${e.name}"`), `Remove ${e.name}`));
       ul.append(li);
     }
@@ -376,7 +378,7 @@ function celebrate(before) {
 }
 
 const pickedDay = () => isDate($('when').value) ? $('when').value : today();
-function logChore(c, date = pickedDay(), worth = PAY) {
+function logChore(c, date = pickedDay(), worth = c.pay ?? PAY) {
   if (date > today()) { toast("That day hasn't happened yet. Pick today or earlier."); return; }
   const before = wonIds(), e = { id: newId(), chore: c.id, name: c.name, icon: c.icon, date, worth };
   data.log.push(e);
@@ -490,7 +492,28 @@ $('deleteWish').onclick = () => { $('wishDlg').close(); remove('wishes', wish, `
 $('addBuy').onclick = () => openWish('buy');
 $('addSave').onclick = () => openWish('save');
 
-function openChore() { $('choreForm').reset(); $('choreDlg').showModal(); }
+// The first emoji in some text, or ''. Some emoji are several characters joined, so split by what the eye sees.
+function firstEmoji(s) {
+  const parts = window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(s)].map(x => x.segment) : [...s];
+  return parts.find(p => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(p)) ?? '';
+}
+let chore = null;
+function openChore(c) {
+  chore = c || null;
+  const f = $('choreForm');
+  f.reset();
+  $('choreTitle').textContent = c ? 'Edit chore' : 'Add your own chore';
+  f.pay.value = c?.pay ?? PAY;
+  f.own.setCustomValidity('');
+  if (c) {
+    f.elements.name.value = c.name;
+    if (ICONS.includes(c.icon)) f.elements.icon.value = c.icon; else f.own.value = c.icon;
+  }
+  $('choreDlg').showModal();
+}
+$('choreForm').own.oninput = ev => ev.target.setCustomValidity(
+  ev.target.value.trim() && !firstEmoji(ev.target.value) ? 'Type an emoji here, or leave this empty and pick one above.' : '');
+$('icons').onchange = () => { const own = $('choreForm').own; own.value = ''; own.setCustomValidity(''); };
 $('icons').append(...ICONS.map((ic, i) => {
   const l = el('label'), r = el('input');
   r.type = 'radio'; r.name = 'icon'; r.value = ic; r.defaultChecked = i === 0;
@@ -501,16 +524,19 @@ $('icons').append(...ICONS.map((ic, i) => {
 $('choreForm').onsubmit = ev => {
   const f = ev.target, name = text(f.elements.name.value, 40);
   if (!name) { ev.preventDefault(); f.elements.name.value = ''; f.reportValidity(); return; }
-  data.custom.push({ id: 'c-' + newId(), name, icon: f.elements.icon.value });
-  if (save()) toast(`"${name}" is on your list. Tap it when it's done.`);
-  drawTiles();
+  const v = { name, icon: firstEmoji(f.own.value) || f.elements.icon.value, pay: cents(Number(f.pay.value)) };
+  if (chore) Object.assign(chore, v);
+  else data.custom.push({ id: 'c-' + newId(), ...v });
+  if (save()) toast(chore ? `Saved "${name}" for ${money(v.pay)}.` : `"${name}" is on your list for ${money(v.pay)}. Tap it when it's done.`);
+  drawTiles(); drawCustom();
 };
 
 function drawCustom() {
   $('customBox').hidden = !data.custom.length;
   $('customList').replaceChildren(...data.custom.map(c => {
     const li = el('li');
-    li.append(el('span', '', c.icon), el('span', '', c.name), button('Remove', '', () => {
+    li.append(el('span', '', c.icon), el('span', '', c.name), el('span', 'amt', money(c.pay)),
+      button('Edit', '', () => openChore(c), `Edit ${c.name}`), button('Remove', '', () => {
       remove('custom', c, `Took "${c.name}" off the list`); drawCustom();
     }, `Remove ${c.name}`));
     return li;

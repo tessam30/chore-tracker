@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="scene">
@@ -138,12 +138,16 @@
 
 <dialog id="choreDlg" aria-labelledby="choreTitle">
   <form method="dialog" id="choreForm">
-    <h2 id="choreTitle">Add a chore to the list</h2>
-    <label>Chore <input name="name" required maxlength="40" placeholder="Water the garden" autocomplete="off"></label>
-    <fieldset><legend>Picture</legend><div class="icons" id="icons"></div></fieldset>
+    <h2 id="choreTitle"></h2>
+    <label>Chore <input name="name" required maxlength="40" placeholder="Put away the Christmas tree" autocomplete="off"></label>
+    <label>How much is it worth? ($)
+      <input name="pay" type="number" inputmode="decimal" min="0" max="9999" step="0.01" required></label>
+    <fieldset><legend>Emoji</legend><div class="icons" id="icons"></div></fieldset>
+    <label>Or type any emoji
+      <input name="own" maxlength="30" placeholder="Use your emoji keyboard" autocomplete="off"></label>
     <div class="actions">
       <button type="button" class="quiet" data-close>Cancel</button>
-      <button class="primary">Add chore</button>
+      <button class="primary">Save chore</button>
     </div>
   </form>
 </dialog>
@@ -164,6 +168,6 @@
     <div class="actions"><button class="primary">Done</button></div>
   </form>
 </dialog>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

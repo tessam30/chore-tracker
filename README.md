@@ -5,6 +5,7 @@ A small website for logging household chores and tracking goals. Plain HTML, CSS
 - Tap a chore to log it. Each one adds something to that month's scene.
 - Every month has its own colors.
 - Each chore earns $1, with a running total and a breakdown by chore. Weeks run Sunday to Saturday.
+- Chores she adds can have any emoji and any dollar amount.
 - Babysitting and cat sitting take whatever amount was earned (`JOBS` in `app.js`).
 - **Send report** opens the device's share menu with the week, month and all-time totals.
 - **Saving up** shows how much more she needs for something to buy (with a link) or an amount to save.

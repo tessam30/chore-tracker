@@ -58,6 +58,7 @@ input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;pad
 .tile:active{transform:scale(.94)}
 .tile .pic{font-size:2.1rem;line-height:1.1}
 .tile .n{position:absolute;top:6px;right:6px;min-width:24px;height:24px;border-radius:12px;padding:0 6px;background:var(--accent);color:#fff;font-size:.8rem;line-height:24px}
+.tile .pay{color:var(--accent);font-weight:800}
 .tile.add{background:none;border:2px dashed #aab3c0;color:var(--soft)}
 .jobs-h{margin:22px 0 2px;font-size:1.1rem}
 #jobs{margin-top:12px}
@@ -97,8 +98,10 @@ input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;pad
 #history li,#customList li{display:flex;align-items:center;gap:12px;min-height:46px;font-weight:600}
 #history li .pic{font-size:1.4rem}
 li>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
-#history li .amt{color:var(--soft);font-variant-numeric:tabular-nums}
+li .amt{color:var(--soft);font-variant-numeric:tabular-nums}
 li button{background:none;color:var(--soft);font-weight:600;padding:0 10px}
+#customList li{gap:8px}
+#customList button{padding:0 5px}
 li button:hover{color:#a61b1b}
 
 dialog{border:0;border-radius:26px;padding:24px;width:min(460px,calc(100vw - 28px));color:var(--ink);max-height:90vh;overflow:auto}
